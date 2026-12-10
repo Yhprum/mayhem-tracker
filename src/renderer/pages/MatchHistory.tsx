@@ -61,6 +61,7 @@ import {
 } from "../lib/format";
 import { queueLabel } from "../components/QueueSelect";
 import {
+  DEFAULT_SESSION_GROUPING,
   SESSION_GROUPING_SETTING,
   parseSessionGrouping,
   sessionDay,
@@ -261,7 +262,10 @@ export default function MatchHistory() {
     ).length +
     (multikillFilter.length > 0 ? 1 : 0) +
     (favoritesOnly ? 1 : 0);
-  // Back to every game, leaving the sort as it is
+  // The page's own on/off for the session headers: null follows the setting,
+  // and it is forgotten when the page closes
+  const [groupingOverride, setGroupingOverride] = useState<boolean | null>(null);
+  // Back to every game and the setting's grouping, leaving the sort as it is
   const clearFilters = useCallback(() => {
     setChampionFilter(undefined);
     setSeasonFilter(undefined);
@@ -270,6 +274,7 @@ export default function MatchHistory() {
     setAccountFilter(undefined);
     setMultikillFilter([]);
     setFavoritesOnly(false);
+    setGroupingOverride(null);
   }, [
     setChampionFilter,
     setSeasonFilter,
@@ -306,7 +311,13 @@ export default function MatchHistory() {
     () => window.api.getSetting(SESSION_GROUPING_SETTING),
     [],
   );
-  const grouping = parseSessionGrouping(storedGrouping);
+  const storedSessionGrouping = parseSessionGrouping(storedGrouping);
+  const groupingByDefault = storedSessionGrouping !== "none";
+  const groupingOn = groupingOverride ?? groupingByDefault;
+  // Turning the headers on under a "Don't group" setting groups by the default
+  const groupingWhenOn =
+    storedSessionGrouping === "none" ? DEFAULT_SESSION_GROUPING : storedSessionGrouping;
+  const grouping: SessionGrouping = groupingOn ? groupingWhenOn : "none";
   const { data: dashboard, refetch: refetchDashboard } = useIpc<DashboardData>(
     () =>
       window.api.getDashboard({
@@ -654,7 +665,10 @@ export default function MatchHistory() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-lol-text-bright">Match History</h1>
         <div className="flex items-center gap-2">
-          <FilterMenu active={activeFilters} onReset={clearFilters}>
+          <FilterMenu
+            active={activeFilters + (groupingOn !== groupingByDefault ? 1 : 0)}
+            onReset={clearFilters}
+          >
             {/* A single-account database doesn't need an account dropdown */}
             {(filterOptions.accounts.length > 1 || accountFilter !== undefined) && (
               <FilterField label="Account">
@@ -769,6 +783,28 @@ export default function MatchHistory() {
                 Favorites only
               </button>
             )}
+            {/* Only for this visit: the default is in Settings */}
+            <label
+              title={isDateSort ? undefined : "Groups only show when sorted by date"}
+              className={`flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-xs transition-colors ${
+                groupingOn !== groupingByDefault
+                  ? "border-lol-gold/60 bg-lol-gold/10"
+                  : "border-lol-border"
+              } ${
+                isDateSort
+                  ? "cursor-pointer text-lol-text-bright hover:border-lol-gold/60"
+                  : "cursor-not-allowed text-lol-text/60"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={groupingOn}
+                disabled={!isDateSort}
+                onChange={(e) => setGroupingOverride(e.target.checked)}
+                className="h-3.5 w-3.5 cursor-[inherit] accent-lol-gold"
+              />
+              Group by {groupingWhenOn}
+            </label>
           </FilterMenu>
           <div className="flex items-center gap-1">
             <select
