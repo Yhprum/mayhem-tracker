@@ -39,6 +39,10 @@ const CDRAGON = "https://raw.communitydragon.org";
 // branches where they shipped. One patch back recovered 30 of those 32; the cap
 // is what stops a permanently-absent augment from pulling down a year of 12MB
 // manifests.
+//
+// The window slides forward every patch, so an augment whose last branch falls
+// out of it keeps the text the previous run wrote for it: the existing output
+// is the archive of everything older than the window.
 const MAX_BRANCH_LOOKBACK = 12;
 
 const kiwiBinUrl = (branch) => `${CDRAGON}/${branch}/game/maps/modespecificdata/kiwi.bin.json`;
@@ -50,6 +54,14 @@ async function fetchJson(url, label) {
   const text = await res.text();
   console.log(`${(text.length / 1e6).toFixed(1)}MB`);
   return JSON.parse(text);
+}
+
+function previousDescriptions() {
+  try {
+    return JSON.parse(fs.readFileSync(OUT, "utf8")).descriptions ?? {};
+  } catch {
+    return {};
+  }
 }
 
 // Numeric patch branches, newest first — "latest" and "pbe" are handled
@@ -784,10 +796,18 @@ async function main() {
     }
   }
 
+  let carried = 0;
+  for (const [id, text] of Object.entries(previousDescriptions())) {
+    if (id in descriptions) continue;
+    descriptions[id] = text;
+    carried++;
+  }
+
   fs.writeFileSync(OUT, JSON.stringify({ patch, descriptions }, null, 2) + "\n");
 
   const covered = [...wanted].filter((id) => id in descriptions).length;
   console.log(`\n  descriptions written:  ${Object.keys(descriptions).length}`);
+  console.log(`  kept from last run:    ${carried}`);
   console.log(`  Mayhem augments:       ${covered}/${wanted.size} covered`);
   console.log(`  missing a value:       ${partial}`);
   if (unresolvedKeys.size) console.log(`  loc keys with no text: ${unresolvedKeys.size}`);
