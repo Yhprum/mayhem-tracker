@@ -896,7 +896,8 @@ export interface SeasonDay {
 // A season in one object: everything the shareable recap card draws.
 export interface SeasonRecap {
   season: SeasonSummary;
-  // Every season that has begun, oldest first, then the all-time entry
+  // Every season that has begun, oldest first, then the year in review while it
+  // is on offer, then the all-time entry
   seasons: SeasonSummary[];
   // The account that played the most of these games, named and pictured as it
   // was in the last of them
@@ -1086,14 +1087,14 @@ export interface ElectronAPI {
   onLiveGame: (callback: (snapshot: LiveGameSnapshot) => void) => () => void;
   getGameRecap: (gameId?: number) => Promise<GameRecap | null>;
   getGameCard: (gameId: number) => Promise<GameCardData | null>;
-  // The latest season with games in it when none is named, and null for one
-  // named that isn't on offer
+  // With none named, the year in review while it is on offer, or else the latest
+  // season with games in it. Null for one named that isn't on offer.
   getSeasonRecap: (
     seasonId?: string,
     queue?: number,
     account?: string,
   ) => Promise<SeasonRecap | null>;
-  // Every season that has begun and its games, with no recap attached
+  // The recap picker's seasons and their games, with no recap attached
   getSeasons: () => Promise<SeasonSummary[]>;
   getGlobalChampionDetail: (
     championId: number,

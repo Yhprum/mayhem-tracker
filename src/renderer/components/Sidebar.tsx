@@ -12,7 +12,6 @@ function SidebarLink({
   search,
   title,
   badge,
-  onClick,
 }: {
   to: string;
   label: string;
@@ -20,7 +19,6 @@ function SidebarLink({
   search?: string;
   title?: string;
   badge?: string;
-  onClick?: () => void;
 }) {
   return (
     <NavLink
@@ -28,7 +26,6 @@ function SidebarLink({
       end={to === "/"}
       title={title ?? label}
       aria-label={label}
-      onClick={onClick}
       className={({ isActive }) =>
         `relative flex items-center justify-center xl:justify-start gap-3 p-2 xl:px-3 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors ${
           isActive

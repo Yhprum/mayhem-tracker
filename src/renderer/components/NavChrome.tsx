@@ -5,6 +5,7 @@ import { useRecapBadge } from "../hooks/useRecapBadge";
 import { useSettingStore } from "../hooks/useSettingStore";
 import { NAV_LINKS, hiddenNavLinks } from "../lib/navigation";
 import type { LcuStatus, UpdateInfo, UpdateNotes } from "../lib/types";
+import { isYearReview } from "../../shared/seasons";
 import UpdateDialog from "./UpdateDialog";
 import WhatsNewDialog from "./WhatsNewDialog";
 import { MayhemIcon, MinusIcon, MaximizeIcon, RestoreIcon, XIcon } from "./icons";
@@ -35,26 +36,24 @@ export type NavEntry = {
   icon: IconComponent;
   search?: string;
   title?: string;
-  /** A season that has just ended, named beside the Season Recap link */
+  /** The recap calling for attention, named beside the Season Recap link */
   badge?: string;
-  onClick?: () => void;
 };
 
-/** The links the user hasn't hidden, Season Recap pointing at a season that
- * has just ended until its recap has been opened */
+/** The links the user hasn't hidden, Season Recap pointing at the year in review
+ * or a season that has just ended until that recap has been opened */
 export function useNavEntries(): NavEntry[] {
   const hidden = useSettingStore(hiddenNavLinks);
-  const recapBadge = useRecapBadge();
+  const recap = useRecapBadge();
   return NAV_LINKS.filter((link) => !hidden.has(link.to)).map((link) =>
-    link.to === "/season" && recapBadge.season
+    link.to === "/season" && recap
       ? {
           ...link,
-          // Straight to the season that ended, whichever one the page would
-          // otherwise open on
-          search: `?season=${encodeURIComponent(recapBadge.season.id)}`,
-          title: `Your ${recapBadge.season.name} recap is ready to share`,
-          badge: recapBadge.season.name,
-          onClick: recapBadge.dismiss,
+          // Straight to that recap, whichever one the page would otherwise
+          // open on
+          search: `?season=${encodeURIComponent(recap.id)}`,
+          title: `Your ${recap.name} ${isYearReview(recap.id) ? "year in review" : "recap"} is ready to share`,
+          badge: recap.name,
         }
       : link,
   );

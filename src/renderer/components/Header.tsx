@@ -23,14 +23,13 @@ const LABELLED_PADDING = "px-2 py-1.5";
 // shrinks to its icon except the page being shown, which keeps its label so the
 // header still says where you are.
 function NavItem({ entry, compact }: { entry: NavEntry; compact: boolean }) {
-  const { to, label, icon: Icon, search, title, badge, onClick } = entry;
+  const { to, label, icon: Icon, search, title, badge } = entry;
   return (
     <NavLink
       to={search ? { pathname: to, search } : to}
       end={to === "/"}
       title={title ?? (compact ? label : undefined)}
       aria-label={label}
-      onClick={onClick}
       className={({ isActive }) =>
         `titlebar-no-drag ${ITEM_CLASS} ${compact && !isActive ? "p-2" : LABELLED_PADDING} ${
           isActive

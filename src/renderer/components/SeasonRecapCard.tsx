@@ -4,6 +4,7 @@ import type {
   ItemStats,
   SeasonChampion,
   SeasonRecap,
+  SeasonSummary,
   TeammateStats,
 } from "../lib/types";
 import { getChampionName, useItemData } from "../hooks/useChampions";
@@ -23,7 +24,13 @@ import {
   winRateColor,
   winRatePercent,
 } from "../lib/format";
-import { ALL_TIME_ID, findSeason, seasonBounds, seasonDate } from "../../shared/seasons";
+import {
+  ALL_TIME_ID,
+  findSeason,
+  isYearReview,
+  seasonBounds,
+  seasonDate,
+} from "../../shared/seasons";
 import { sessionDay } from "../../shared/session";
 import ActivityCalendar from "./ActivityCalendar";
 import AugmentIcon from "./AugmentIcon";
@@ -100,6 +107,16 @@ function calendarSpan(recap: SeasonRecap): { first: number; last: number; throug
   if (recap.firstGame == null || recap.lastGame == null) return null;
   const last = sessionDay(recap.lastGame);
   return { first: sessionDay(recap.firstGame), last, through: last };
+}
+
+function recapTitle({ id, name }: SeasonSummary): string {
+  if (id === ALL_TIME_ID) return "All-Time Recap";
+  return isYearReview(id) ? `${name} Year in Review` : `${name} Recap`;
+}
+
+function bestsTitle({ id, name }: SeasonSummary): string {
+  if (id === ALL_TIME_ID) return "Personal bests";
+  return isYearReview(id) ? `Best of ${name}` : "Season bests";
 }
 
 function inProgress(seasonId: string): boolean {
@@ -259,7 +276,7 @@ export default function SeasonRecapCard({
       {highlights.length > 0 && (
         <div>
           <SectionHeading icon={<MedalIcon className="h-3.5 w-3.5" />}>
-            {recap.season.id === ALL_TIME_ID ? "Personal bests" : "Season bests"}
+            {bestsTitle(recap.season)}
           </SectionHeading>
           <div className="grid grid-cols-4 gap-4">
             {highlights.map(({ key, ...card }) => (
@@ -304,7 +321,6 @@ function Header({
   topChampion: SeasonChampion | null;
 }) {
   const { season, player } = recap;
-  const title = season.id === ALL_TIME_ID ? "All-Time Recap" : `${season.name} Recap`;
   const dates = coverage(recap);
   const live = inProgress(season.id);
 
@@ -332,7 +348,7 @@ function Header({
         />
         <div className="min-w-0">
           <div className="text-xs font-semibold uppercase tracking-[0.3em] text-lol-gold">
-            ARAM Mayhem · {title}
+            ARAM Mayhem · {recapTitle(season)}
           </div>
           <div className="mt-1.5 truncate text-4xl font-bold text-lol-text-bright">
             <bdi>{player.gameName ?? "Summoner"}</bdi>

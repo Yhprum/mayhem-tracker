@@ -1,4 +1,4 @@
-import { DAY_START_HOUR } from "./session";
+import { DAY_START_HOUR, sessionDay } from "./session";
 
 // ARAM: Mayhem runs in sets, each with a free progression pass, and a season
 // recap covers the days its pass was live. Those dates are Riot's announcements
@@ -28,7 +28,39 @@ export const SEASONS: Season[] = [
 // Every game on record, whichever season it fell in or between
 export const ALL_TIME_ID = "all";
 
+// A calendar year of Mayhem, whichever sets it ran through. Shaped like a season
+// so everything that reads one by its dates takes a year the same way, but kept
+// out of SEASONS, which is the list of sets.
+const YEAR_REVIEW_ID = /^year-(\d{4})$/;
+
+export function isYearReview(id: string): boolean {
+  return YEAR_REVIEW_ID.test(id);
+}
+
+function yearReview(year: number): Season {
+  return {
+    id: `year-${year}`,
+    name: String(year),
+    start: `${year}-01-01`,
+    end: `${year}-12-31`,
+  };
+}
+
+// The year in review on offer at a given moment: the closing year's from
+// December 25 through January 7, and none for the rest of the year
+export function currentYearReview(now: number): Season | null {
+  const today = new Date(sessionDay(now));
+  const month = today.getMonth();
+  const date = today.getDate();
+  if (month === 11 && date >= 25) return yearReview(today.getFullYear());
+  if (month === 0 && date <= 7) return yearReview(today.getFullYear() - 1);
+  return null;
+}
+
+// A set, or a year in review, by its id
 export function findSeason(id: string): Season | null {
+  const year = YEAR_REVIEW_ID.exec(id);
+  if (year) return yearReview(Number(year[1]));
   return SEASONS.find((season) => season.id === id) ?? null;
 }
 

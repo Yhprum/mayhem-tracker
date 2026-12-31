@@ -7,7 +7,13 @@ import type {
   SeasonRecap,
   SeasonSummary,
 } from "../../shared/api";
-import { ALL_TIME_ID, SEASONS, findSeason, seasonBounds } from "../../shared/seasons";
+import {
+  ALL_TIME_ID,
+  SEASONS,
+  currentYearReview,
+  findSeason,
+  seasonBounds,
+} from "../../shared/seasons";
 import { addDays, sessionDay } from "../../shared/session";
 import { db } from "./connection";
 import { type CareerFilter, careerRows, careerWhere, computeRecords } from "./records";
@@ -208,20 +214,21 @@ function countGames(filter: CareerFilter): number {
   return row.games;
 }
 
-// Every season that has begun, oldest first, then the all-time entry, each
-// with how many of the filter's games it holds. One still to come has nothing
-// to recap.
+// Every season that has begun, oldest first, then the year in review while it is
+// on offer and the all-time entry, each with how many of the filter's games it
+// holds. A season still to come has nothing to recap.
 function summarize(filter: CareerFilter): SeasonSummary[] {
   const now = Date.now();
-  const seasons = SEASONS.filter((season) => seasonBounds(season).from <= now).map(
-    (season): SeasonSummary => ({
-      id: season.id,
-      name: season.name,
-      start: season.start,
-      end: season.end,
-      games: countGames({ ...filter, ...seasonBounds(season) }),
-    }),
-  );
+  const spans = SEASONS.filter((season) => seasonBounds(season).from <= now);
+  const year = currentYearReview(now);
+  if (year) spans.push(year);
+  const seasons = spans.map((season): SeasonSummary => ({
+    id: season.id,
+    name: season.name,
+    start: season.start,
+    end: season.end,
+    games: countGames({ ...filter, ...seasonBounds(season) }),
+  }));
   seasons.push({
     id: ALL_TIME_ID,
     name: "All time",
@@ -239,11 +246,12 @@ export function getSeasons(): SeasonSummary[] {
 }
 
 /**
- * One season of Mayhem, or every game when asked for all time, under the same
- * queue and account filters the Records page offers. With no season named it
- * picks the latest one that has games, so the page opens on the season people
- * are most likely to want to share. A season named but not on offer, one still
- * to come or one this build doesn't know, is null.
+ * One season of Mayhem, a year in review, or every game when asked for all time,
+ * under the same queue and account filters the Records page offers. With no
+ * season named it picks the last one listed that has games, the year in review
+ * while it is on offer and the latest set otherwise, so the page opens on the
+ * recap people are most likely to want to share. A season named but not on offer, one still to come, one this build doesn't know or a year in review
+ * outside its two weeks, is null.
  */
 export function getSeasonRecap(
   seasonId?: string,

@@ -3,8 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { useIpc } from "../hooks/useIpc";
 import { useViewState } from "../hooks/useViewState";
 import { useChampionData } from "../hooks/useChampions";
+import { markRecapOpened } from "../hooks/useRecapBadge";
 import type { SeasonRecap as SeasonRecapData, SeasonSummary } from "../lib/types";
 import { CARD_WIDTH, type CardSpec } from "../../shared/card";
+import { isYearReview } from "../../shared/seasons";
 
 // The preview frame around the card at full size: the card plus a 1px border
 // either side
@@ -18,17 +20,18 @@ import { EyeOffIcon } from "../components/icons";
 
 function seasonOption(season: SeasonSummary): string {
   const games = `${season.games.toLocaleString(LOCALE)} ${season.games === 1 ? "game" : "games"}`;
-  return `${season.name} (${games})`;
+  return `${season.name}${isYearReview(season.id) ? " Year in Review" : ""} (${games})`;
 }
 
 export default function SeasonRecap() {
-  // Unset until chosen, which asks for the latest season with games in it
+  // Unset until chosen, which asks for the year in review while it is on offer
+  // and otherwise for the latest season with games in it
   const [seasonId, setSeasonId] = useViewState<string | undefined>("season.id", undefined);
   const [queue, setQueue] = useViewState<number | undefined>("season.queue", undefined);
   const [account, setAccount] = useViewState<string | undefined>("season.account", undefined);
   const [hideFriends, setHideFriends] = useViewState("season.hideFriends", false);
 
-  // The sidebar's badge links here naming the season that just ended. That
+  // The navigation's badge links here naming the recap it points at. That
   // becomes the selection like any other pick, then leaves the address so a
   // later pick from the menu isn't overridden by it.
   const [params, setParams] = useSearchParams();
@@ -56,10 +59,17 @@ export default function SeasonRecap() {
     if (!loading && data === null && seasonId !== undefined) setSeasonId(undefined);
   }, [loading, data, seasonId, setSeasonId]);
 
+  // However a recap came to be on show, its badge has done its job
+  const shownId = data?.season.id;
+  useEffect(() => {
+    if (shownId) markRecapOpened(shownId);
+  }, [shownId]);
+
   if (!data) {
     return <div className="text-lol-text text-center mt-20">Loading...</div>;
   }
 
+  const span = isYearReview(data.season.id) ? data.season.name : "this season";
   // The season on show, which is the one picked or the default while none has
   // been
   const card: CardSpec = {
@@ -125,8 +135,8 @@ export default function SeasonRecap() {
       {data.games === 0 ? (
         <div className="bg-lol-card rounded-xl border border-lol-border/60 py-16 text-center text-sm text-lol-text">
           {account || queue != null
-            ? "No games in this season match this filter."
-            : "No games recorded in this season."}
+            ? `No games in ${span} match this filter.`
+            : `No games recorded in ${span}.`}
         </div>
       ) : (
         <CardPreview>
